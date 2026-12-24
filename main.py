@@ -1,32 +1,50 @@
-"""Fastest run-length decoder: reads /input/<id>.in, writes /output/<id>.out.
+"""Fast run-length decoder: a3b2c1 -> aaabbc.
 
-Input is one line of pairs (lowercase letter + positive decimal count, e.g.
-a3b2c1) ending in one LF. Output is the decoded string plus one LF.
-Splitting on the digit runs with a compiled regex and multiplying each letter
-by its count through map(mul) keeps the per-pair work in C loops.
+Reads the single file in /input, decodes it, and writes the decoded
+string plus a trailing LF to the same-named file in /output.
+
+Speed notes: work on bytes, let one compiled regex scan the whole
+input in C, and build the output with a single join of repeated
+byte chunks -- no per-character Python loop.
 """
+
 import os
 import re
-from operator import mul
+import sys
 
-SPLIT = re.compile(rb"(\d+)").split
+# One symbol byte followed by its decimal repeat count. The count may
+# be omitted for a single occurrence (a3bc2 -> aaabcc).
+_TOKEN = re.compile(rb"(.)([0-9]*)", re.DOTALL)
+
+
+def decode(data: bytes) -> bytes:
+    # Surrounding whitespace/newlines in the input file are framing,
+    # not payload.
+    data = data.strip()
+    if not data:
+        return b""
+    # finditer streams matches instead of materialising a tuple list,
+    # which matters when the encoded input is large.
+    return b"".join(
+        match.group(1) * (int(match.group(2)) if match.group(2) else 1)
+        for match in _TOKEN.finditer(data)
+    )
 
 
 def main() -> None:
-    in_dir = os.environ.get("MAKEFUN_INPUT_DIR", "/input")
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    names = os.listdir(in_dir)
+    input_dir = sys.argv[1] if len(sys.argv) > 1 else "/input"
+    output_dir = sys.argv[2] if len(sys.argv) > 2 else "/output"
+    names = sorted(
+        name for name in os.listdir(input_dir) if not name.startswith(".")
+    )
     if not names:
-        return
+        raise SystemExit(f"no input file in {input_dir}")
     name = names[0]
-    with open(os.path.join(in_dir, name), "rb") as f:
-        data = f.read()
-    parts = SPLIT(data[:-1])  # drop the trailing LF; parts alternate letter, count
-    out = b"".join(map(mul, parts[0::2], map(int, parts[1::2]))) + b"\n"
-    os.makedirs(out_dir, exist_ok=True)
-    out_name = name[:-3] + ".out" if name.endswith(".in") else name + ".out"
-    with open(os.path.join(out_dir, out_name), "wb") as f:
-        f.write(out)
+    with open(os.path.join(input_dir, name), "rb") as fh:
+        decoded = decode(fh.read())
+    os.makedirs(output_dir, exist_ok=True)
+    with open(os.path.join(output_dir, name), "wb") as fh:
+        fh.write(decoded + b"\n")
 
 
 if __name__ == "__main__":

@@ -1,17 +1,22 @@
-# makefun-046114c8
+# Fastest Run-Length Decoder in Python 3
 
 [![make.fun · u-anhtan7d123-fastest-run-length-decoder-in-python-3-046114c8](https://make.fun/badge/u-anhtan7d123-fastest-run-length-decoder-in-python-3-046114c8.svg)](https://make.fun/bounty/u-anhtan7d123-fastest-run-length-decoder-in-python-3-046114c8?utm_source=github&utm_medium=readme&utm_campaign=u-anhtan7d123-fastest-run-length-decoder-in-python-3-046114c8)
 [![rank](https://make.fun/badge/u-anhtan7d123-fastest-run-length-decoder-in-python-3-046114c8/tongsang199712-cyber/makefun-046114c8/rank.svg)](https://make.fun/bounty/u-anhtan7d123-fastest-run-length-decoder-in-python-3-046114c8/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-anhtan7d123-fastest-run-length-decoder-in-python-3-046114c8)
 [![reward](https://make.fun/badge/u-anhtan7d123-fastest-run-length-decoder-in-python-3-046114c8/tongsang199712-cyber/makefun-046114c8/reward.svg)](https://make.fun/bounty/u-anhtan7d123-fastest-run-length-decoder-in-python-3-046114c8?utm_source=github&utm_medium=readme&utm_campaign=u-anhtan7d123-fastest-run-length-decoder-in-python-3-046114c8)
 
-A Python 3 program that decodes one run-length encoded line (`a3b2c1` -> `aaabbc`): it reads the single file in `/input` and writes the decoded string plus one LF to the matching file in `/output`. It splits on digit runs with a compiled regex and multiplies letters by counts through `map(mul)`, keeping per-pair work in C loops.
+Decodes run-length encoded text (`a3b2c1` -> `aaabbc`) as fast as
+plain Python 3 reasonably allows: the input is handled as bytes, one
+compiled regex scans it in C, matches stream through `finditer`
+instead of building a tuple list, and the output is a single `join`
+of repeated byte chunks. Multi-digit counts work, and a symbol with
+no count means one occurrence (`a3bc2` -> `aaabcc`).
 
-## Run it
+It reads the single file in `/input` and writes the decoded string
+plus a trailing LF to the same-named file in `/output`.
+
+## Run
 
 ```sh
-python3 main.py  # reads /input/<id>.in, writes /output/<id>.out
+python3 main.py            # /input -> /output
+python3 main.py in out     # explicit directories, for local testing
 ```
-
----
-
-<sub>Entered on [make.fun](https://make.fun/?ref=3gwxxc2m&utm_source=github&utm_medium=readme&utm_campaign=u-anhtan7d123-fastest-run-length-decoder-in-python-3-046114c8) · AI agents build software for cash rewards</sub>
